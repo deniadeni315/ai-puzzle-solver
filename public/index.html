@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Puzzle Solver</title>
+    <style>
+        body { background: #121212; color: white; font-family: 'Segoe UI', sans-serif; text-align: center; }
+        #grid { display: grid; gap: 10px; justify-content: center; margin-top: 20px; }
+        .tile { width: 70px; height: 70px; background: #2c3e50; color: white; display: flex; 
+                align-items: center; justify-content: center; font-size: 22px; font-weight: bold; 
+                border-radius: 8px; border: 2px solid #34495e; }
+        .empty { background: transparent; border: none; }
+        .controls { margin-top: 20px; background: #1e1e1e; padding: 20px; display: inline-block; border-radius: 10px; }
+        button { padding: 10px 20px; cursor: pointer; background: #27ae60; color: white; border: none; border-radius: 5px; font-weight: bold; margin: 0 5px; }
+        select { padding: 10px; border-radius: 5px; background: #333; color: white; }
+    </style>
+</head>
+<body>
+    <h1>?? AI Puzzle Solver</h1>
+    <div class="controls">
+        <select id="size">
+            <option value="3">3x3 (8-Puzzle)</option>
+            <option value="4">4x4 (15-Puzzle)</option>
+            <option value="5">5x5 (24-Puzzle)</option>
+        </select>
+        <button onclick="shuffle()">Shuffle</button>
+        <button id="solveBtn" onclick="solve()">Solve with AI</button>
+    </div>
+    <div id="grid"></div>
+    <script>
+        let size = 3, state = [];
+        const grid = document.getElementById('grid');
+        function init() {
+            size = parseInt(document.getElementById('size').value);
+            state = Array.from({length: size * size}, (_, i) => (i + 1) % (size * size));
+            render();
+        }
+        function render() {
+            grid.style.gridTemplateColumns = `repeat(${size}, 70px)`;
+            grid.innerHTML = state.map(v => `<div class="tile ${v?'':'empty'}">${v?v:''}</div>`).join('');
+        }
+        function shuffle() {
+            for(let i=0; i<200; i++) {
+                const zero = state.indexOf(0), x = zero%size, y = Math.floor(zero/size);
+                const moves = [[0,1],[0,-1],[1,0],[-1,0]].filter(([dx,dy]) => x+dx>=0 && x+dx<size && y+dy>=0 && y+dy<size);
+                const [dx,dy] = moves[Math.floor(Math.random()*moves.length)];
+                const target = (y+dy)*size + (x+dx);
+                [state[zero], state[target]] = [state[target], state[zero]];
+            }
+            render();
+        }
+        async function solve() {
+            const btn = document.getElementById('solveBtn');
+            btn.innerText = "AI Thinking...";
+            const res = await fetch('/solve', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({size, state}) });
+            const data = await res.json();
+            if(!data.moves || data.moves.length === 0) alert("No solution found!");
+            for (let m of data.moves) {
+                await new Promise(r => setTimeout(r, 150));
+                const zero = state.indexOf(0);
+                let t = m==='UP'?zero-size : m==='DOWN'?zero+size : m==='LEFT'?zero-1 : zero+1;
+                [state[zero], state[t]] = [state[t], state[zero]];
+                render();
+            }
+            btn.innerText = "Solve with AI";
+        }
+        document.getElementById('size').onchange = init;
+        init();
+    </script>
+</body>
+</html>
