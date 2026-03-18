@@ -19,10 +19,20 @@ app.post('/solve', (req, res) => {
     let pq = [{ state, moves: [], g: 0, f: getHeuristic(state, size) }];
     let visited = new Set([state.join(',')]);
 
+    console.time("Execution Time");
+
     while (pq.length > 0) {
         pq.sort((a, b) => a.f - b.f);
         let curr = pq.shift();
-        if (curr.state.join(',') === goalStr) return res.json({ moves: curr.moves });
+        
+        if (curr.state.join(',') === goalStr) {
+            console.log(`\n--- Solved ${size}x${size} Puzzle ---`);
+            console.timeEnd("Execution Time");
+            console.log("Total Moves:", curr.moves.length);
+            console.log("-----------------------------\n");
+            
+            return res.json({ moves: curr.moves });
+        }
 
         const zero = curr.state.indexOf(0);
         const x = zero % size, y = Math.floor(zero / size);
@@ -43,6 +53,12 @@ app.post('/solve', (req, res) => {
         }
         if (pq.length > 4000) pq = pq.slice(0, 2000); 
     }
+    
+    // 3. Just in case it fails to find a solution
+    console.log(`\n--- Failed ${size}x${size} Puzzle ---`);
+    console.timeEnd("Execution Time");
+    console.log("No solution found.");
+    console.log("-----------------------------\n");
     res.json({ moves: [] });
 });
 
